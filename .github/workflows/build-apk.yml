@@ -55,8 +55,9 @@ jobs:
       - name: Fix Compose setContent import
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          files = list(Path("$PROJECT_DIR").rglob("MainActivity.kt"))
+          files = list(Path(os.environ["PROJECT_DIR"]).rglob("MainActivity.kt"))
           if not files:
               raise SystemExit("MainActivity.kt not found")
           p = files[0]
@@ -66,10 +67,10 @@ jobs:
               lines = s.splitlines(keepends=True)
               for i, line in enumerate(lines):
                   if line.startswith("package "):
-                      lines.insert(i + 1, "\\n" + imp + "\\n")
+                      lines.insert(i + 1, "\n" + imp + "\n")
                       break
               else:
-                  lines.insert(0, imp + "\\n")
+                  lines.insert(0, imp + "\n")
               p.write_text("".join(lines))
           print("Patched:", p)
           print("Compose import present:", imp in p.read_text())
