@@ -81,6 +81,9 @@ jobs:
       - name: Redesign library to XPlayer style
         run: python3 .github/scripts/redesign_xplayer.py
 
+      - name: Add selectable app icons
+        run: python3 .github/scripts/add_app_icon_picker.py
+
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
