@@ -23,6 +23,7 @@ for imp in [
     "import androidx.compose.foundation.Image",
     "import androidx.compose.ui.graphics.asImageBitmap",
     "import androidx.media3.common.C",
+    "import androidx.media3.ui.AspectRatioFrameLayout",
     "import kotlinx.coroutines.delay",
 ]:
     add_import(imp)
@@ -79,7 +80,7 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
     var showAudioMenu by remember { mutableStateOf(false) }
     var aspectIndex by remember(url) { mutableIntStateOf(prefs.getInt("aspect:" + url, 0).coerceIn(0, 2)) }
     var bookmark by remember { mutableLongStateOf(prefs.getLong("bookmark:" + url, -1L)) }
-    val aspectModes = listOf(PlayerView.RESIZE_MODE_FIT, PlayerView.RESIZE_MODE_ZOOM, PlayerView.RESIZE_MODE_FILL)
+    val aspectModes = listOf(AspectRatioFrameLayout.RESIZE_MODE_FIT, AspectRatioFrameLayout.RESIZE_MODE_ZOOM, AspectRatioFrameLayout.RESIZE_MODE_FILL)
     val aspectNames = listOf("Вписать", "Заполнить", "Растянуть")
     val audioLanguages = listOf("jpn", "eng", "rus")
     val audioNames = listOf("Японский", "Английский", "Русский")
