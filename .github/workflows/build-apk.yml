@@ -108,6 +108,9 @@ jobs:
       - name: Add external subtitles
         run: python3 .github/scripts/add_external_subtitles.py
 
+      - name: Add subtitle appearance controls
+        run: python3 .github/scripts/add_subtitle_style.py
+
       - name: Add custom video posters
         run: python3 .github/scripts/add_custom_posters.py
 
