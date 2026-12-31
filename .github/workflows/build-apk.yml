@@ -52,6 +52,28 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
 
+      - name: Fix Compose setContent import
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path("$PROJECT_DIR").rglob("MainActivity.kt"))
+          if not files:
+              raise SystemExit("MainActivity.kt not found")
+          p = files[0]
+          s = p.read_text()
+          imp = "import androidx.activity.compose.setContent"
+          if imp not in s:
+              lines = s.splitlines(keepends=True)
+              for i, line in enumerate(lines):
+                  if line.startswith("package "):
+                      lines.insert(i + 1, "\\n" + imp + "\\n")
+                      break
+              else:
+                  lines.insert(0, imp + "\\n")
+              p.write_text("".join(lines))
+          print("Patched:", p)
+          print("Compose import present:", imp in p.read_text())
+
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
