@@ -84,6 +84,9 @@ jobs:
       - name: Add selectable app icons
         run: python3 .github/scripts/add_app_icon_picker.py
 
+      - name: Inspect player source
+        run: python3 .github/scripts/inspect_player.py
+
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
