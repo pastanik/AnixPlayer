@@ -15,7 +15,7 @@ def add_import(value):
 
 add_import("import android.media.MediaMetadataRetriever")
 
-signature = "@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {"
+signature = "@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, queue: List<VideoFile>, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {"
 if signature not in source:
     raise SystemExit("Expected VideoScreen signature missing; refusing to overwrite player")
 
