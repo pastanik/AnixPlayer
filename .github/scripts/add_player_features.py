@@ -49,11 +49,25 @@ def replace_composable(name, replacement):
         raise SystemExit("Could not locate composable body: " + name)
     source = source[:start] + replacement + source[end:]
 
-video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {
+video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, queue: List<VideoFile>, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
             Text(video.name, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+            var showQueue by remember(video.uri) { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { showQueue = true }) { Icon(Icons.Default.QueueMusic, "Очередь воспроизведения", tint = Color.White) }
+                DropdownMenu(expanded = showQueue, onDismissRequest = { showQueue = false }) {
+                    Text("Очередь воспроизведения", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.SemiBold)
+                    queue.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(item.name, maxLines = 1) },
+                            onClick = { showQueue = false; if (item.uri != video.uri) onPlayNext(item) },
+                            leadingIcon = { Icon(if (item.uri == video.uri) Icons.Default.PlayArrow else Icons.Default.VideoLibrary, null) }
+                        )
+                    }
+                }
+            }
         }
         ExoVideo(video.uri.toString(), Modifier.fillMaxWidth().weight(1f), onEnded = { if (nextVideo != null) onPlayNext(nextVideo) })
         if (nextVideo != null) TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) { Text("Следующая серия: " + nextVideo.name) }
@@ -216,7 +230,7 @@ replace_composable("VideoScreen", video_screen)
 replace_composable("ExoVideo", exo_video)
 source = source.replace(
     'VideoScreen(video = selected!!, onBack = { selected = null })',
-    'VideoScreen(video = selected!!, nextVideo = videos.filter { it.folder == selected!!.folder && it.uri != selected!!.uri && episodeNumber(it.name) > episodeNumber(selected!!.name) }.minByOrNull { episodeNumber(it.name) }, onPlayNext = { selected = it }, onBack = { selected = null })',
+    'VideoScreen(video = selected!!, nextVideo = videos.filter { it.folder == selected!!.folder && it.uri != selected!!.uri && episodeNumber(it.name) > episodeNumber(selected!!.name) }.minByOrNull { episodeNumber(it.name) }, queue = videos.filter { it.folder == selected!!.folder }.sortedBy { it.name }, onPlayNext = { selected = it }, onBack = { selected = null })',
     1
 )
 
@@ -350,4 +364,4 @@ for activity in app.findall("activity"):
 ET.indent(root, space="    ")
 manifest.write_text('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode"), encoding="utf-8")
 
-print("Added player speed, sleep timer, bookmarks, subtitle/audio preferences, aspect modes, PiP, resume list, anime/film filters and video-frame thumbnails.")
+print("Added player speed, sleep timer, bookmarks, subtitle/audio preferences, aspect modes, PiP, resume list, anime/film filters, video-frame thumbnails and playback queue.")
