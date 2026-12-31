@@ -48,17 +48,18 @@ def replace_composable(name, replacement):
         raise SystemExit("Could not locate composable body: " + name)
     source = source[:start] + replacement + source[end:]
 
-video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, onBack: () -> Unit) {
+video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
             Text(video.name, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
         }
-        ExoVideo(video.uri.toString(), Modifier.fillMaxWidth().weight(1f))
+        ExoVideo(video.uri.toString(), Modifier.fillMaxWidth().weight(1f), onEnded = { if (nextVideo != null) onPlayNext(nextVideo) })
+        if (nextVideo != null) TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) { Text("Следующая серия: " + nextVideo.name) }
     }
 }'''
 
-exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier = Modifier) {
+exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
     val player = remember(url) {
@@ -70,13 +71,13 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
             playWhenReady = true
         }
     }
-    var speed by remember { mutableFloatStateOf(1f) }
+    var speed by remember(url) { mutableFloatStateOf(prefs.getFloat("speed:" + url, 1f)) }
     var sleepMinutes by remember { mutableIntStateOf(0) }
     var showSleepMenu by remember { mutableStateOf(false) }
-    var subtitlesOff by remember { mutableStateOf(false) }
-    var audioLanguageIndex by remember { mutableIntStateOf(0) }
+    var subtitlesOff by remember(url) { mutableStateOf(prefs.getBoolean("subtitles_off:" + url, false)) }
+    var audioLanguageIndex by remember(url) { mutableIntStateOf(prefs.getInt("audio_index:" + url, 0)) }
     var showAudioMenu by remember { mutableStateOf(false) }
-    var aspectIndex by remember { mutableIntStateOf(0) }
+    var aspectIndex by remember(url) { mutableIntStateOf(prefs.getInt("aspect:" + url, 0).coerceIn(0, 2)) }
     var bookmark by remember { mutableLongStateOf(prefs.getLong("bookmark:" + url, -1L)) }
     val aspectModes = listOf(PlayerView.RESIZE_MODE_FIT, PlayerView.RESIZE_MODE_ZOOM, PlayerView.RESIZE_MODE_FILL)
     val aspectNames = listOf("Вписать", "Заполнить", "Растянуть")
@@ -93,7 +94,14 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
     }
 
     DisposableEffect(player, url) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) onEnded()
+            }
+        }
+        player.addListener(listener)
         onDispose {
+            player.removeListener(listener)
             if (player.currentPosition > 0L) {
                 prefs.edit().putLong("position:" + url, player.currentPosition).apply()
             }
@@ -118,17 +126,20 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = {
                     speed = when (speed) { 0.75f -> 1f; 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 2f; else -> 0.75f }
+                    prefs.edit().putFloat("speed:" + url, speed).apply()
                     player.setPlaybackSpeed(speed)
                 }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
                     Text(speed.toString() + "×", maxLines = 1)
                 }
                 OutlinedButton(onClick = {
                     aspectIndex = (aspectIndex + 1) % aspectModes.size
+                    prefs.edit().putInt("aspect:" + url, aspectIndex).apply()
                 }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
                     Text(aspectNames[aspectIndex], maxLines = 1)
                 }
                 OutlinedButton(onClick = {
                     subtitlesOff = !subtitlesOff
+                    prefs.edit().putBoolean("subtitles_off:" + url, subtitlesOff).apply()
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitlesOff).build()
                 }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
@@ -170,6 +181,7 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
                         audioLanguages.forEachIndexed { index, language ->
                             DropdownMenuItem(text = { Text(audioNames[index]) }, onClick = {
                                 audioLanguageIndex = index
+                                prefs.edit().putInt("audio_index:" + url, index).apply()
                                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                                     .setPreferredAudioLanguage(language).build()
                                 showAudioMenu = false
@@ -194,6 +206,11 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
 
 replace_composable("VideoScreen", video_screen)
 replace_composable("ExoVideo", exo_video)
+source = source.replace(
+    'VideoScreen(video = selected!!, onBack = { selected = null })',
+    'VideoScreen(video = selected!!, nextVideo = videos.filter { it.folder == selected!!.folder && it.uri != selected!!.uri && episodeNumber(it.name) > episodeNumber(selected!!.name) }.minByOrNull { episodeNumber(it.name) }, onPlayNext = { selected = it }, onBack = { selected = null })',
+    1
+)
 
 # Add actual video-frame thumbnails to the XPlayer-style library cards.
 thumbnail = r'''@Composable private fun VideoThumbnail(video: VideoFile, modifier: Modifier = Modifier) {
@@ -290,6 +307,20 @@ source = source.replace(
     1
 )
 
+source = source.replace(
+    "private fun formatDuration(milliseconds: Long): String {",
+    """private fun episodeNumber(name: String): Int {
+    val patterns = listOf("(?i)s[0-9]{1,2}e([0-9]{1,3})", "(?i)episode[ ._-]*([0-9]{1,3})", "(?i)серия[ ._-]*([0-9]{1,3})", "(?i)эпизод[ ._-]*([0-9]{1,3})")
+    for (pattern in patterns) {
+        val match = Regex(pattern).find(name)
+        if (match != null) return match.groupValues[1].toIntOrNull() ?: 0
+    }
+    return 0
+}
+
+private fun formatDuration(milliseconds: Long): String {""",
+    1
+)
 kt.write_text(source, encoding="utf-8")
 
 # Enable Android picture-in-picture for the main activity.
