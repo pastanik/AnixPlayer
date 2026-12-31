@@ -8,8 +8,8 @@ source = kt.read_text(encoding="utf-8")
 def add_import(value):
     global source
     if value not in source:
-        package_end = source.find("\\n", source.find("package "))
-        source = source[:package_end + 1] + value + "\\n" + source[package_end + 1:]
+        package_end = source.find(chr(10), source.find("package "))
+        source = source[:package_end + 1] + value + chr(10) + source[package_end + 1:]
 
 add_import("import androidx.media3.common.MimeTypes")
 
