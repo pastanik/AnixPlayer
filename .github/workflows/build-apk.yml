@@ -52,6 +52,13 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project directory: $PROJECT_DIR"
 
+      - name: Inspect app source for theme integration
+        run: |
+          echo '--- MAIN ACTIVITY ---'
+          find "$PROJECT_DIR" -name MainActivity.kt -print -exec sed -n '1,280p' {} \;
+          echo '--- APP GRADLE ---'
+          find "$PROJECT_DIR" -path '*/app/build.gradle.kts' -print -exec cat {} \;
+
       - name: Fix Compose setContent import
         run: |
           python3 - <<'PY'
