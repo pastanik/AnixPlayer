@@ -208,7 +208,7 @@ thumbnail = r'''@Composable private fun VideoThumbnail(video: VideoFile, modifie
         if (bitmap != null) {
             Image(bitmap!!.asImageBitmap(), contentDescription = video.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         } else {
-            Icon(Icons.Default.PlayCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp))
+            Icon(Icons.Default.Movie, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp))
         }
     }
 }'''
