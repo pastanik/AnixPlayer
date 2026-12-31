@@ -11,15 +11,13 @@ def add_import(value):
         package = source.find("package ")
         if package < 0:
             raise SystemExit("Kotlin package declaration missing")
-        end = source.find("\\n", package)
+        end = source.find("\n", package)
         if end < 0:
             raise SystemExit("Kotlin package line is malformed")
-        source = source[:end + 1] + value + "\\n" + source[end + 1:]
+        source = source[:end + 1] + value + "\n" + source[end + 1:]
 
 add_import("import android.media.MediaMetadataRetriever")
 
-# Add metadata UI to the existing player screen. Never replace VideoScreen:
-# that screen owns playback controls, resume, PiP, bookmarks and episode flow.
 signature = "@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {"
 if signature not in source:
     raise SystemExit("Expected feature-rich VideoScreen signature not found; refusing to overwrite it")
@@ -43,13 +41,13 @@ if "var showInfo by remember(video.uri)" not in source:
                         val mime = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
                         val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
                         buildString {
-                            append("Файл: ").append(video.name).append("\\n")
-                            append("Папка: ").append(video.folder).append("\\n")
-                            append("Длительность: ").append(duration?.let { formatDuration(it) } ?: formatDuration(video.duration)).append("\\n")
-                            append("Разрешение: ").append(if (width != null && height != null) width + " × " + height else "не определено").append("\\n")
-                            append("Формат: ").append(mime ?: "не определён").append("\\n")
-                            append("Битрейт: ").append(bitrate?.let { "%.2f Мбит/с".format(it / 1_000_000.0) } ?: "не определён").append("\\n")
-                            if (rotation != null && rotation != "0") append("Поворот: ").append(rotation).append("°\\n")
+                            append("Файл: ").append(video.name).append("\n")
+                            append("Папка: ").append(video.folder).append("\n")
+                            append("Длительность: ").append(duration?.let { formatDuration(it) } ?: formatDuration(video.duration)).append("\n")
+                            append("Разрешение: ").append(if (width != null && height != null) width + " × " + height else "не определено").append("\n")
+                            append("Формат: ").append(mime ?: "не определён").append("\n")
+                            append("Битрейт: ").append(bitrate?.let { "%.2f Мбит/с".format(it / 1_000_000.0) } ?: "не определён").append("\n")
+                            if (rotation != null && rotation != "0") append("Поворот: ").append(rotation).append("°\n")
                             append("Размер файла: ").append(formatSize(video.size))
                         }
                     } finally {
@@ -66,9 +64,9 @@ title_anchor = '            Text(video.name, color = Color.White, maxLines = 1, 
 if 'IconButton(onClick = { showInfo = true })' not in source:
     if title_anchor not in source:
         raise SystemExit("VideoScreen title anchor missing; refusing unsafe edit")
-    source = source.replace(title_anchor, title_anchor + '\\n            IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "Информация о видео", tint = Color.White) }', 1)
+    source = source.replace(title_anchor, title_anchor + '\n            IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "Информация о видео", tint = Color.White) }', 1)
 
-tail_anchor = '        if (nextVideo != null) TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) { Text("Следующая серия: " + nextVideo.name) }\\n    }\\n}'
+tail_anchor = '        if (nextVideo != null) TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) { Text("Следующая серия: " + nextVideo.name) }\n    }\n}'
 dialog = r"""
     if (showInfo) {
         AlertDialog(
@@ -82,7 +80,7 @@ dialog = r"""
 if 'title = { Text("Информация о видео") }' not in source:
     if tail_anchor not in source:
         raise SystemExit("VideoScreen ending anchor missing; refusing unsafe edit")
-    source = source.replace(tail_anchor, tail_anchor[:-1] + dialog + "\\n}", 1)
+    source = source.replace(tail_anchor, tail_anchor[:-1] + dialog + "\n}", 1)
 
 kt.write_text(source, encoding="utf-8")
 print("Added video metadata dialog without replacing the existing player screen.")
