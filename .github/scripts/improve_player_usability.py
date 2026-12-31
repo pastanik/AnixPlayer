@@ -96,6 +96,7 @@ video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVid
                 runCatching {
                     val retriever = MediaMetadataRetriever()
                     try {
+                        retriever.setDataSource(context, video.uri)
                         val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
                         val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
                         val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
