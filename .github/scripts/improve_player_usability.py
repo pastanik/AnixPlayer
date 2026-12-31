@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 project = Path(os.environ["PROJECT_DIR"])
@@ -168,13 +169,14 @@ video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVid
 replace_composable("VideoScreen", video_screen)
 
 # Add the full-screen flag to the existing player; website playback keeps the default false.
-source = source.replace(
-    'private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}) {',
-    'private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}, subtitleUri: Uri? = null, onPickSubtitle: () -> Unit = {}, fullScreen: Boolean = false) {',
-    1
-)
-if 'fullScreen: Boolean = false' not in source:
-    raise SystemExit("ExoVideo signature did not match")
+match = re.search(r'private fun ExoVideo\([^\n]*\) \{', source)
+if not match:
+    raise SystemExit("ExoVideo declaration not found")
+signature = match.group(0)
+if "fullScreen: Boolean" not in signature:
+    updated_signature = signature[:-2] + ", fullScreen: Boolean = false) {"
+    source = source[:match.start()] + updated_signature + source[match.end():]
+
 
 # In full-screen mode, give the video the entire available area and hide the extra tool rows.
 anchor = '        Column(Modifier.fillMaxWidth().background(Color(0xFF15171D)).padding(horizontal = 10.dp, vertical = 8.dp)) {'
