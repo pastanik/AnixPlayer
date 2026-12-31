@@ -95,15 +95,13 @@ video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVid
 
 replace_composable("VideoScreen", video_screen)
 
-pos = source.find("private fun ExoVideo(")
-if pos < 0:
-    raise SystemExit("ExoVideo not found")
-signature_end = source.find("{", pos)
-signature = source[pos:signature_end]
-expected = "onEnded: () -> Unit = {}"
-if expected not in signature:
-    raise SystemExit("Unexpected ExoVideo signature: " + signature)
-source = source[:pos] + source[pos:signature_end].replace(expected, "onEnded: () -> Unit = {}, subtitleUri: Uri? = null, onPickSubtitle: () -> Unit = {}") + source[signature_end:]
+old_signature = '@Composable private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}) {'
+new_signature = '@Composable private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}, subtitleUri: Uri? = null, onPickSubtitle: () -> Unit = {}) {'
+if old_signature not in source:
+    if "subtitleUri: Uri? = null, onPickSubtitle" not in source:
+        raise SystemExit("Unexpected ExoVideo signature")
+else:
+    source = source.replace(old_signature, new_signature, 1)
 
 player_anchor = '''    var speed by remember(url) { mutableFloatStateOf(prefs.getFloat("speed:" + url, 1f)) }'''
 effect = r'''    LaunchedEffect(player, subtitleUri) {
