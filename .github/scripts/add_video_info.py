@@ -8,23 +8,19 @@ source = kt.read_text(encoding="utf-8")
 def add_import(value):
     global source
     if value not in source:
-        package = source.find("package ")
-        if package < 0:
+        package_end = source.find("\n", source.find("package "))
+        if package_end < 0:
             raise SystemExit("Kotlin package declaration missing")
-        end = source.find("\n", package)
-        if end < 0:
-            raise SystemExit("Kotlin package line is malformed")
-        source = source[:end + 1] + value + "\n" + source[end + 1:]
+        source = source[:package_end + 1] + value + "\n" + source[package_end + 1:]
 
 add_import("import android.media.MediaMetadataRetriever")
 
 signature = "@Composable private fun VideoScreen(video: VideoFile, nextVideo: VideoFile?, onPlayNext: (VideoFile) -> Unit, onBack: () -> Unit) {"
 if signature not in source:
-    raise SystemExit("Expected feature-rich VideoScreen signature not found; refusing to overwrite it")
+    raise SystemExit("Expected VideoScreen signature missing; refusing to overwrite player")
 
 if "var showInfo by remember(video.uri)" not in source:
-    state = r"""
-    val context = LocalContext.current
+    state = r'''    val context = LocalContext.current
     var showInfo by remember(video.uri) { mutableStateOf(false) }
     var infoText by remember(video.uri) { mutableStateOf("Загрузка информации…") }
     LaunchedEffect(showInfo, video.uri) {
@@ -57,18 +53,18 @@ if "var showInfo by remember(video.uri)" not in source:
             }
         }
     }
-"""
-    source = source.replace(signature, signature + state, 1)
+'''
+    source = source.replace(signature, signature + "\n" + state, 1)
 
 title_anchor = '            Text(video.name, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))'
-if 'IconButton(onClick = { showInfo = true })' not in source:
+info_button = '            IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "Информация о видео", tint = Color.White) }'
+if info_button not in source:
     if title_anchor not in source:
-        raise SystemExit("VideoScreen title anchor missing; refusing unsafe edit")
-    source = source.replace(title_anchor, title_anchor + '\n            IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "Информация о видео", tint = Color.White) }', 1)
+        raise SystemExit("VideoScreen title anchor missing")
+    source = source.replace(title_anchor, title_anchor + "\n" + info_button, 1)
 
-tail_anchor = '        if (nextVideo != null) TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) { Text("Следующая серия: " + nextVideo.name) }\n    }\n}'
-dialog = r"""
-    if (showInfo) {
+tail_anchor = '    if (nextVideo != null) TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) { Text("Следующая серия: " + nextVideo.name) }\n    }\n}'
+dialog = r'''    if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
             title = { Text("Информация о видео") },
@@ -76,11 +72,11 @@ dialog = r"""
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text("Закрыть") } }
         )
     }
-"""
+}'''
 if 'title = { Text("Информация о видео") }' not in source:
     if tail_anchor not in source:
-        raise SystemExit("VideoScreen ending anchor missing; refusing unsafe edit")
-    source = source.replace(tail_anchor, tail_anchor[:-1] + dialog + "\n}", 1)
+        raise SystemExit("VideoScreen ending anchor missing")
+    source = source.replace(tail_anchor, tail_anchor[:-1] + "\n" + dialog, 1)
 
 kt.write_text(source, encoding="utf-8")
 print("Added video metadata dialog without replacing the existing player screen.")
