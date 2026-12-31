@@ -175,7 +175,7 @@ if not match:
     raise SystemExit("ExoVideo declaration not found")
 signature = match.group(0)
 if "fullScreen: Boolean" not in signature:
-    updated_signature = signature[:-2] + ", fullScreen: Boolean = false) {"
+    updated_signature = signature[:-3] + ", fullScreen: Boolean = false) {"
     source = source[:match.start()] + updated_signature + source[match.end():]
 
 
