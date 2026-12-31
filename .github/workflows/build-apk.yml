@@ -89,12 +89,12 @@ jobs:
           from pathlib import Path
           p = next(Path(os.environ["PROJECT_DIR"]).rglob("MainActivity.kt"))
           s = p.read_text()
-          s = s.replace("private val Accent = Color(0xFF9B7BFF)\\n", "")
-          s = re.sub(r"\\bAccent\\b", "MaterialTheme.colorScheme.primary", s)
-          state_line = '    var dim by remember { mutableFloatStateOf(prefs.getFloat("dim", .72f)) }\\n'
+          s = s.replace("private val Accent = Color(0xFF9B7BFF)\n", "")
+          s = re.sub(r"\bAccent\b", "MaterialTheme.colorScheme.primary", s)
+          state_line = '    var dim by remember { mutableFloatStateOf(prefs.getFloat("dim", .72f)) }\n'
           if state_line not in s:
               raise SystemExit("Could not find theme state insertion point")
-          s = s.replace(state_line, state_line + '    var accentArgb by remember { mutableStateOf(prefs.getInt("accent", 0xFF9B7BFF.toInt())) }\\n    val accentColor = Color(accentArgb)\\n')
+          s = s.replace(state_line, state_line + '    var accentArgb by remember { mutableStateOf(prefs.getInt("accent", 0xFF9B7BFF.toInt())) }\n    val accentColor = Color(accentArgb)\n')
           old_theme = 'MaterialTheme(colorScheme = darkColorScheme(primary = MaterialTheme.colorScheme.primary, background = Bg, surface = SurfaceDark))'
           if old_theme not in s:
               raise SystemExit("Could not find MaterialTheme declaration")
@@ -109,7 +109,7 @@ jobs:
           if old_sig not in s:
               raise SystemExit("Could not find SettingsScreen declaration")
           s = s.replace(old_sig, new_sig)
-          heading = '        Text("Персонализируй внешний вид AnixPlayer", color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))\\n'
+          heading = '        Text("Персонализируй внешний вид AnixPlayer", color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))\n'
           color_card = '''        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
               Column(Modifier.padding(16.dp)) {
                   Text("Цвет темы", color = Color.White, fontWeight = FontWeight.SemiBold)
