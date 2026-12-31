@@ -108,6 +108,9 @@ jobs:
       - name: Add external subtitles
         run: python3 .github/scripts/add_external_subtitles.py
 
+      - name: Add custom video posters
+        run: python3 .github/scripts/add_custom_posters.py
+
       - name: Inspect source for feature integration
         run: |
           python3 -c 'from pathlib import Path; p=next(Path("'"$PROJECT_DIR"'").rglob("MainActivity.kt")); s=p.read_text(); print("=== SOURCE START ==="); print(s[:50000]); print("=== SOURCE END ===")'
