@@ -87,6 +87,12 @@ jobs:
       - name: Inspect player source
         run: python3 .github/scripts/inspect_player.py
 
+      - name: Inspect source for feature integration
+        run: |
+          python3 -c 'from pathlib import Path; p=next(Path("'"$PROJECT_DIR"'").rglob("MainActivity.kt")); s=p.read_text(); print("=== SOURCE START ==="); print(s[:50000]); print("=== SOURCE END ===")'
+          find "$PROJECT_DIR/app/src/main" -maxdepth 4 -type f | sort
+          find "$PROJECT_DIR" -maxdepth 3 -type f \( -name "build.gradle*" -o -name "AndroidManifest.xml" \) -print -exec sed -n '1,220p' {} \;
+
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
