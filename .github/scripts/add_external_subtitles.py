@@ -21,8 +21,7 @@ if "var externalSubtitleUri by remember(video.uri)" not in source:
     anchor = '    var showInfo by remember(video.uri) { mutableStateOf(false) }'
     if anchor not in source:
         raise SystemExit("VideoScreen info-state anchor missing; refusing to overwrite unknown player UI")
-    picker_state = r'''    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
+    picker_state = r'''    val prefs = remember { context.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
     var externalSubtitleUri by remember(video.uri) {
         mutableStateOf(prefs.getString("external_subtitle:" + video.uri.toString(), null)?.let { Uri.parse(it) })
     }
