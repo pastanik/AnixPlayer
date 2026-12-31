@@ -78,6 +78,9 @@ jobs:
       - name: Add selectable accent colors
         run: python3 .github/scripts/add_theme_picker.py
 
+      - name: Inspect app source for redesign
+        run: python3 .github/scripts/inspect_source.py
+
       - name: Build APK
         run: |
           gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
