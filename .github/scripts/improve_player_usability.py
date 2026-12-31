@@ -50,6 +50,23 @@ video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVid
     val context = LocalContext.current
     val activity = context as? Activity
     var fullScreen by remember(video.uri) { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
+    val posterPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            prefs.edit().putString("poster:" + video.uri.toString(), uri.toString()).apply()
+        }
+    }
+    var externalSubtitleUri by remember(video.uri) {
+        mutableStateOf(prefs.getString("external_subtitle:" + video.uri.toString(), null)?.let { Uri.parse(it) })
+    }
+    val externalSubtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            externalSubtitleUri = uri
+            prefs.edit().putString("external_subtitle:" + video.uri.toString(), uri.toString()).apply()
+        }
+    }
     var showInfo by remember(video.uri) { mutableStateOf(false) }
     var infoText by remember(video.uri) { mutableStateOf("Загрузка информации…") }
     var showQueue by remember(video.uri) { mutableStateOf(false) }
@@ -106,6 +123,7 @@ video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVid
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
                     Text(video.name, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { posterPicker.launch(arrayOf("image/*")) }) { Icon(Icons.Default.Image, "Выбрать постер", tint = Color.White) }
                     IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "Информация о видео", tint = Color.White) }
                     Box {
                         IconButton(onClick = { showQueue = true }) { Icon(Icons.Default.QueueMusic, "Очередь воспроизведения", tint = Color.White) }
@@ -123,7 +141,7 @@ video_screen = r'''@Composable private fun VideoScreen(video: VideoFile, nextVid
                     IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "На весь экран", tint = Color.White) }
                 }
             }
-            ExoVideo(video.uri.toString(), Modifier.fillMaxWidth().weight(1f), onEnded = { if (nextVideo != null) onPlayNext(nextVideo) }, fullScreen = fullScreen)
+            ExoVideo(video.uri.toString(), Modifier.fillMaxWidth().weight(1f), onEnded = { if (nextVideo != null) onPlayNext(nextVideo) }, subtitleUri = externalSubtitleUri, onPickSubtitle = { externalSubtitlePicker.launch(arrayOf("application/x-subrip", "text/vtt", "text/plain", "application/octet-stream", "*/*")) }, fullScreen = fullScreen)
             if (!fullScreen && nextVideo != null) {
                 TextButton(onClick = { onPlayNext(nextVideo) }, modifier = Modifier.align(Alignment.End)) {
                     Text("Следующая серия: " + nextVideo.name)
@@ -152,7 +170,7 @@ replace_composable("VideoScreen", video_screen)
 # Add the full-screen flag to the existing player; website playback keeps the default false.
 source = source.replace(
     'private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}) {',
-    'private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}, fullScreen: Boolean = false) {',
+    'private fun ExoVideo(url: String, modifier: Modifier = Modifier, onEnded: () -> Unit = {}, subtitleUri: Uri? = null, onPickSubtitle: () -> Unit = {}, fullScreen: Boolean = false) {',
     1
 )
 if 'fullScreen: Boolean = false' not in source:
