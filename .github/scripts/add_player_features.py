@@ -83,6 +83,13 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
     val aspectNames = listOf("Вписать", "Заполнить", "Растянуть")
     val audioLanguages = listOf("jpn", "eng", "rus")
     val audioNames = listOf("Японский", "Английский", "Русский")
+    SideEffect {
+        player.setPlaybackSpeed(speed)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitlesOff)
+            .setPreferredAudioLanguage(audioLanguages[audioLanguageIndex.coerceIn(0, audioLanguages.lastIndex)])
+            .build()
+    }
     val activity = context as? Activity
 
     LaunchedEffect(sleepMinutes) {
