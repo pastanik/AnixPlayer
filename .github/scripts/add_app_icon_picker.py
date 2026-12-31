@@ -60,10 +60,17 @@ icon_card = '''        Card(colors = CardDefaults.cardColors(containerColor = Su
         }
         Spacer(Modifier.height(14.dp))
 '''
-if 'Text("Иконка приложения"' not in s:
+placeholder = '''        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp)) { Text("Иконка приложения", color = Color.White, fontWeight = FontWeight.SemiBold); Text("В этой первой версии используется фирменная иконка AnixPlayer. Переключение вариантов и пользовательская иконка будут добавлены отдельным этапом: Android требует для этого заранее подготовленные варианты значка.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+        }'''
+if placeholder in s:
+    s = s.replace(placeholder, icon_card.rstrip())
+elif 'val iconChoices = listOf(' not in s:
     if heading not in s:
         raise SystemExit("Settings heading insertion point missing")
     s = s.replace(heading, heading + icon_card)
+s=s.replace('choice.second.copy(alpha = 0.18f)', 'Color(choice.second).copy(alpha = 0.18f)')
+
 
 # Add runtime launcher-alias switcher.
 helper = '''
