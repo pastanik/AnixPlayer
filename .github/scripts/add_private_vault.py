@@ -228,3 +228,7 @@ new = '''                        Text("Зашифрованный файл " + (
 if old not in source:
     raise SystemExit("Vault file row anchor not found")
 source = source.replace(old, new, 1)
+
+
+kt.write_text(source, encoding="utf-8")
+print("Added authenticated AES-GCM restore to a user-selected document.")
