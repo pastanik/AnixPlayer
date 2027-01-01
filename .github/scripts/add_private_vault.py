@@ -163,3 +163,68 @@ if "PrivateVaultSection()" not in source[brace:brace+400]:
 
 kt.write_text(source, encoding="utf-8")
 print("Added a PIN-gated encrypted private vault with local AES-GCM storage.")
+
+# Add an in-app restore action: decrypt a selected vault item directly into a user-chosen document.
+if "private fun anixVaultDecrypt(" not in source:
+    source = source.replace(
+        'private fun anixVaultEncrypt(context: Context, uri: Uri): String {',
+        '''private fun anixVaultDecrypt(context: Context, encryptedFile: File, destination: Uri) {
+    FileInputStream(encryptedFile).use { input ->
+        val iv = ByteArray(12)
+        var offset = 0
+        while (offset < iv.size) {
+            val count = input.read(iv, offset, iv.size - offset)
+            if (count < 0) throw IllegalStateException("Повреждённый файл хранилища")
+            offset += count
+        }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, anixVaultKey(), GCMParameterSpec(128, iv))
+        CipherInputStream(input, cipher).use { decrypted ->
+            context.contentResolver.openOutputStream(destination, "wt")?.use { output ->
+                decrypted.copyTo(output)
+            } ?: throw IllegalStateException("Не удалось создать файл")
+        }
+    }
+}
+
+private fun anixVaultEncrypt(context: Context, uri: Uri): String {'''
+    )
+    for imp in ["import java.io.FileInputStream", "import javax.crypto.CipherInputStream"]:
+        if imp not in source:
+            pos = source.find("\\n", source.find("package "))
+            source = source[:pos+1] + imp + "\\n" + source[pos+1:]
+
+if "restorePicker" not in source:
+    anchor = '    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->'
+    replacement = '''    var pendingRestore by remember { mutableStateOf<File?>(null) }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val selected = pendingRestore
+        if (uri != null && selected != null) {
+            runCatching { anixVaultDecrypt(context, selected, uri) }
+                .onSuccess { message = "Файл восстановлен в выбранное место" }
+                .onFailure { message = "Не удалось восстановить файл: " + (it.message ?: "ошибка") }
+        }
+        pendingRestore = null
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->'''
+    if anchor not in source:
+        raise SystemExit("Vault document picker anchor not found")
+    source = source.replace(anchor, replacement, 1)
+
+old = '''                        Text("Зашифрованный файл " + (index + 1), color = Color.White, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            file.delete()
+                            files = File(context.filesDir, "private_vault").listFiles()?.filter { it.isFile } ?: emptyList()
+                        }) { Text("Удалить") }'''
+new = '''                        Text("Зашифрованный файл " + (index + 1), color = Color.White, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            pendingRestore = file
+                            restorePicker.launch("anix_restored_file_" + (index + 1) + ".bin")
+                        }) { Text("Восстановить") }
+                        TextButton(onClick = {
+                            file.delete()
+                            files = File(context.filesDir, "private_vault").listFiles()?.filter { it.isFile } ?: emptyList()
+                        }) { Text("Удалить") }'''
+if old not in source:
+    raise SystemExit("Vault file row anchor not found")
+source = source.replace(old, new, 1)
