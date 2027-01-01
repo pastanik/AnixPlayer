@@ -91,6 +91,8 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
     var showSleepMenu by remember { mutableStateOf(false) }
     var repeatA by remember(url) { mutableStateOf<Long?>(null) }
     var repeatB by remember(url) { mutableStateOf<Long?>(null) }
+    var repeatOne by remember(url) { mutableStateOf(prefs.getBoolean("repeat_one:" + url, false)) }
+    var quickMuted by remember(url) { mutableStateOf(prefs.getBoolean("muted:" + url, false)) }
     var subtitlesOff by remember(url) { mutableStateOf(prefs.getBoolean("subtitles_off:" + url, false)) }
     var audioLanguageIndex by remember(url) { mutableIntStateOf(prefs.getInt("audio_index:" + url, 0)) }
     var showAudioMenu by remember { mutableStateOf(false) }
@@ -101,6 +103,8 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
     val audioLanguages = listOf("jpn", "eng", "rus")
     val audioNames = listOf("Японский", "Английский", "Русский")
     SideEffect {
+        player.repeatMode = if (repeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        player.volume = if (quickMuted) 0f else 1f
         player.setPlaybackSpeed(speed)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitlesOff)
@@ -205,6 +209,22 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
                     if (bookmark >= 0L) player.seekTo(bookmark)
                 }, modifier = Modifier.weight(1f), enabled = bookmark >= 0L, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
                     Text("К закладке", maxLines = 1)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = {
+                    quickMuted = !quickMuted
+                    prefs.edit().putBoolean("muted:" + url, quickMuted).apply()
+                    player.volume = if (quickMuted) 0f else 1f
+                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
+                    Text(if (quickMuted) "Звук выкл." else "Быстрое отключение звука", maxLines = 1)
+                }
+                OutlinedButton(onClick = {
+                    repeatOne = !repeatOne
+                    prefs.edit().putBoolean("repeat_one:" + url, repeatOne).apply()
+                    player.repeatMode = if (repeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
+                    Text(if (repeatOne) "Повтор: один" else "Повтор видео", maxLines = 1)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
