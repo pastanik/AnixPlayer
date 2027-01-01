@@ -6,6 +6,11 @@ kt = next(project.rglob("MainActivity.kt"))
 source = kt.read_text(encoding="utf-8")
 
 imports = [
+    "import android.content.Context",
+    "import android.net.Uri",
+    "import androidx.compose.material3.OutlinedTextField",
+    "import androidx.compose.material.icons.filled.Lock",
+    "import androidx.compose.material.icons.filled.Add",
     "import android.security.keystore.KeyGenParameterSpec",
     "import android.security.keystore.KeyProperties",
     "import java.io.File",
