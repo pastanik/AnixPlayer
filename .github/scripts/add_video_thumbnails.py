@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 project = Path(os.environ["PROJECT_DIR"])
@@ -54,8 +55,16 @@ thumb_state = '''    val thumbnail by produceState<Bitmap?>(initialValue = null,
 if "val thumbnail by produceState<Bitmap?>" not in s:
     s = s[:body_pos] + thumb_state + s[body_pos:]
 
-old = '            Icon(Icons.Default.PlayCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp))'
-new = '''            if (thumbnail != null) {
+tile_start = s.find("private fun VideoTile")
+tile_end = s.find("private fun VideoRow", tile_start)
+if tile_start < 0 or tile_end < 0:
+    raise SystemExit("Could not isolate VideoTile composable")
+tile_source = s[tile_start:tile_end]
+pattern = r'Icon\(Icons\.Default\.[A-Za-z]*Play[A-Za-z]*,[^\n]*\)'
+match = re.search(pattern, tile_source)
+if not match:
+    raise SystemExit("No play icon found in VideoTile; found: " + repr(tile_source[:1800]))
+new = '''if (thumbnail != null) {
                 AsyncImage(model = thumbnail, contentDescription = video.name,
                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.align(Alignment.Center).size(42.dp).clip(CircleShape).background(Color.Black.copy(alpha = .48f)),
@@ -65,9 +74,8 @@ new = '''            if (thumbnail != null) {
             } else {
                 Icon(Icons.Default.PlayCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp))
             }'''
-if old not in s:
-    raise SystemExit("Video tile placeholder icon not found")
-s = s.replace(old, new, 1)
+tile_source = tile_source[:match.start()] + new + tile_source[match.end():]
+s = s[:tile_start] + tile_source + s[tile_end:]
 
 p.write_text(s, encoding="utf-8")
 print("Added asynchronous video frame thumbnails to the XPlayer-style grid.")
