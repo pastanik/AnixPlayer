@@ -45,10 +45,14 @@ new_shown = '''            val sortedVideos = when (sortMode) {
                 else -> filtered.sortedBy { it.name.lowercase() }
             }
             val shown = when (libraryTab) { "Недавние" -> sortedVideos.take(20); "Продолжить" -> sortedVideos.filter { it.uri.toString() in continueWatching }; else -> sortedVideos }'''
+old_shown_redesign = '            val shown = if (libraryTab == "Недавние") filtered.take(20) else filtered'
 if old_shown in source:
     source = source.replace(old_shown, new_shown, 1)
+elif old_shown_redesign in source:
+    source = source.replace(old_shown_redesign, new_shown, 1)
 elif "val sortedVideos = when (sortMode)" not in source:
     raise SystemExit("Video sort anchor missing")
+
 
 kt.write_text(source, encoding="utf-8")
 print("Added library sorting by name, file size and duration.")
