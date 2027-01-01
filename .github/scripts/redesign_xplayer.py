@@ -74,7 +74,7 @@ library = r'''@Composable private fun LibraryScreen(videos: List<VideoFile>, gri
         )
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Все видео", "Папки", "Недавние").forEach { tab ->
+            listOf("Все видео", "Папки", "Недавние", "Продолжить").forEach { tab ->
                 FilterChip(selected = libraryTab == tab, onClick = { libraryTab = tab; if (tab == "Папки") selectedFolder = null }, label = { Text(tab) },
                     leadingIcon = { Icon(when (tab) { "Папки" -> Icons.Default.Folder; "Недавние" -> Icons.Default.History; else -> Icons.Default.VideoLibrary }, null, modifier = Modifier.size(18.dp)) })
             }
