@@ -89,6 +89,8 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
     var speed by remember(url) { mutableFloatStateOf(prefs.getFloat("speed:" + url, 1f)) }
     var sleepMinutes by remember { mutableIntStateOf(0) }
     var showSleepMenu by remember { mutableStateOf(false) }
+    var repeatA by remember(url) { mutableStateOf<Long?>(null) }
+    var repeatB by remember(url) { mutableStateOf<Long?>(null) }
     var subtitlesOff by remember(url) { mutableStateOf(prefs.getBoolean("subtitles_off:" + url, false)) }
     var audioLanguageIndex by remember(url) { mutableIntStateOf(prefs.getInt("audio_index:" + url, 0)) }
     var showAudioMenu by remember { mutableStateOf(false) }
@@ -128,6 +130,17 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
                 prefs.edit().putLong("position:" + url, player.currentPosition).apply()
             }
             player.release()
+        }
+    }
+
+    LaunchedEffect(repeatA, repeatB) {
+        val start = repeatA
+        val end = repeatB
+        if (start != null && end != null && end > start) {
+            while (true) {
+                if (player.currentPosition >= end) player.seekTo(start)
+                delay(120L)
+            }
         }
     }
 
@@ -219,6 +232,17 @@ exo_video = r'''@Composable private fun ExoVideo(url: String, modifier: Modifier
                     }
                 }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
                     Text("PiP", maxLines = 1)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = {
+                    if (repeatA == null || repeatB != null) { repeatA = player.currentPosition; repeatB = null }
+                    else if (player.currentPosition > (repeatA ?: 0L)) repeatB = player.currentPosition
+                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
+                    Text(if (repeatA == null) "A-B: точка A" else if (repeatB == null) "A: " + formatDuration(repeatA ?: 0L) + " -> B" else "A-B повтор", maxLines = 1)
+                }
+                OutlinedButton(onClick = { repeatA = null; repeatB = null }, enabled = repeatA != null, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)) {
+                    Text("Сброс A-B", maxLines = 1)
                 }
             }
             Text("Позиция сохраняется автоматически. Закладка запоминает отдельный момент.", color = Muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 5.dp))
