@@ -6,6 +6,10 @@ on:
   push:
     branches: [ main ]
 
+concurrency:
+  group: anixplayer-apk-build
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
