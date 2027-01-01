@@ -36,7 +36,8 @@ library = r'''@Composable private fun LibraryScreen(videos: List<VideoFile>, gri
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var libraryTab by remember { mutableStateOf("Все видео") }
     val folders = remember(videos) { videos.map { it.folder }.distinct().sorted() }
-    val folderPrefs = remember { LocalContext.current.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
+    val folderContext = LocalContext.current
+    val folderPrefs = remember(folderContext) { folderContext.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
     var editingFolder by remember { mutableStateOf<String?>(null) }
     val folderIcons = listOf(Icons.Default.Folder, Icons.Default.FolderOpen, Icons.Default.Movie, Icons.Default.Favorite, Icons.Default.Star, Icons.Default.Collections)
 
