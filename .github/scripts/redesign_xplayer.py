@@ -5,6 +5,15 @@ project = Path(os.environ["PROJECT_DIR"])
 p = next(project.rglob("MainActivity.kt"))
 source = p.read_text(encoding="utf-8")
 
+# Lightweight Liquid Glass visual pass: translucent navy surfaces, cool highlights,
+# and restrained contrast so the wallpaper remains visible without expensive blur.
+source = source.replace('private val Bg = Color(0xFF17191F)', 'private val Bg = Color(0xFF0B1020)')
+source = source.replace('private val SurfaceDark = Color(0xFF222630)', 'private val SurfaceDark = Color(0xCC202B40)')
+source = source.replace('private val Muted = Color(0xFF9AA0AD)', 'private val Muted = Color(0xFFADB9CC)')
+source = source.replace('RoundedCornerShape(16.dp)', 'RoundedCornerShape(20.dp)')
+source = source.replace('RoundedCornerShape(18.dp)', 'RoundedCornerShape(22.dp)')
+source = source.replace('RoundedCornerShape(14.dp)', 'RoundedCornerShape(18.dp)')
+
 def replace_function(name, replacement):
     global source
     pos = source.find(f"private fun {name}(")
