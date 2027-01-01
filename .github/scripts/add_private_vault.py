@@ -191,8 +191,8 @@ private fun anixVaultEncrypt(context: Context, uri: Uri): String {'''
     )
     for imp in ["import java.io.FileInputStream", "import javax.crypto.CipherInputStream"]:
         if imp not in source:
-            pos = source.find("\\n", source.find("package "))
-            source = source[:pos+1] + imp + "\\n" + source[pos+1:]
+            pos = source.find("\n", source.find("package "))
+            source = source[:pos+1] + imp + "\n" + source[pos+1:]
 
 if "restorePicker" not in source:
     anchor = '    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->'
