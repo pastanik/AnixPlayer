@@ -75,8 +75,10 @@ if anchor not in s: raise SystemExit("Library page branch not found")
 s = s.replace(anchor, "                        Page.Music -> AudioLibraryScreen(audioTracks, query, { query = it }, { selectedAudio = it })\n" + anchor, 1)
 
 old_nav = 'Triple(Page.Library, "Видео", Icons.Default.VideoLibrary), Triple(Page.Online, "Онлайн", Icons.Default.Language)'
-if old_nav not in s: raise SystemExit("Navigation items not found")
-s = s.replace(old_nav, 'Triple(Page.Library, "Видео", Icons.Default.VideoLibrary), Triple(Page.Music, "Музыка", Icons.Default.MusicNote), Triple(Page.Online, "Онлайн", Icons.Default.Language)', 1)
+if old_nav in s:
+    s = s.replace(old_nav, 'Triple(Page.Library, "Видео", Icons.Default.VideoLibrary), Triple(Page.Music, "Музыка", Icons.Default.MusicNote), Triple(Page.Online, "Онлайн", Icons.Default.Language)', 1)
+elif 'Triple(Page.Music, "Музыка", Icons.Default.MusicNote)' not in s:
+    raise SystemExit("Navigation items not found")
 
 marker = "private fun loadVideos(context: Context): List<VideoFile> {"
 if marker not in s: raise SystemExit("loadVideos marker not found")
