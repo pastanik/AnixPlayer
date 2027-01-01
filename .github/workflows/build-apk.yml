@@ -93,6 +93,9 @@ jobs:
       - name: Add player features
         run: python3 .github/scripts/add_player_features.py
 
+      - name: Add player swipe gestures
+        run: python3 .github/scripts/add_player_gestures.py
+
       - name: Add per-video volume memory
         run: python3 .github/scripts/add_volume_memory.py
 
