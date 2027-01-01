@@ -129,6 +129,9 @@ jobs:
       - name: Add XPlayer video thumbnails
         run: python3 .github/scripts/add_video_thumbnails.py
 
+      - name: Add encrypted private vault
+        run: python3 .github/scripts/add_private_vault.py
+
       - name: Inspect source for feature integration
         run: |
           python3 -c 'from pathlib import Path; p=next(Path("'"$PROJECT_DIR"'").rglob("MainActivity.kt")); s=p.read_text(); print("=== SOURCE START ==="); print(s[:50000]); print("=== SOURCE END ===")'
