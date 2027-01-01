@@ -30,7 +30,7 @@ source = source.replace(
 
 # Keep fullscreen video canvas truly black for correct contrast; glass styling
 # is applied to the surrounding controls and navigation, not the video itself.
-if 'NavigationBar(containerColor = Color(0xCC182338), tonalElevation = 0.dp)' not in source:
+if "NavigationBar(containerColor = Color(0xE6121B2B), tonalElevation = 0.dp)" not in source and "NavigationBar(containerColor = Color(0xCC182338), tonalElevation = 0.dp)" not in source:
     raise SystemExit("Navigation bar styling was not applied")
 
 p.write_text(source, encoding="utf-8")
