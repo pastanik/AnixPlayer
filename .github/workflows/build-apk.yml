@@ -117,6 +117,9 @@ jobs:
       - name: Improve player usability
         run: python3 .github/scripts/improve_player_usability.py
 
+      - name: Add music library and album artwork
+        run: python3 .github/scripts/add_music_library.py
+
       - name: Inspect source for feature integration
         run: |
           python3 -c 'from pathlib import Path; p=next(Path("'"$PROJECT_DIR"'").rglob("MainActivity.kt")); s=p.read_text(); print("=== SOURCE START ==="); print(s[:50000]); print("=== SOURCE END ===")'
