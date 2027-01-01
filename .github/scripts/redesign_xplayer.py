@@ -36,8 +36,27 @@ library = r'''@Composable private fun LibraryScreen(videos: List<VideoFile>, gri
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var libraryTab by remember { mutableStateOf("Все видео") }
     val folders = remember(videos) { videos.map { it.folder }.distinct().sorted() }
+    val folderPrefs = remember { LocalContext.current.getSharedPreferences("anix_settings", Context.MODE_PRIVATE) }
+    var editingFolder by remember { mutableStateOf<String?>(null) }
+    val folderIcons = listOf(Icons.Default.Folder, Icons.Default.FolderOpen, Icons.Default.Movie, Icons.Default.Favorite, Icons.Default.Star, Icons.Default.Collections)
+
     val filtered = videos.filter { (selectedFolder == null || it.folder == selectedFolder) && (it.name.contains(query, true) || it.folder.contains(query, true)) }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        if (editingFolder != null) {
+            AlertDialog(onDismissRequest = { editingFolder = null }, title = { Text("Значок папки") },
+                text = { Column {
+                    Text(editingFolder ?: "", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        folderIcons.forEachIndexed { index, icon ->
+                            IconButton(onClick = {
+                                folderPrefs.edit().putInt("folder_icon:" + editingFolder, index).apply()
+                                editingFolder = null
+                            }) { Icon(icon, "Вариант", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(27.dp)) }
+                        }
+                    }
+                } }, confirmButton = { TextButton(onClick = { editingFolder = null }) { Text("Закрыть") } })
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("Видео", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color.White)
@@ -78,14 +97,16 @@ library = r'''@Composable private fun LibraryScreen(videos: List<VideoFile>, gri
                         Card(modifier = Modifier.fillMaxWidth().clickable { selectedFolder = folder; libraryTab = "Все видео" },
                             colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(16.dp)) {
                             Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val folderIconIndex = folderPrefs.getInt("folder_icon:" + folder, 0).coerceIn(0, folderIcons.lastIndex)
                                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(27.dp))
+                                    Icon(folderIcons[folderIconIndex], null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(27.dp))
                                 }
                                 Spacer(Modifier.width(13.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(folder, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                     Text("$count видео", color = Muted, style = MaterialTheme.typography.bodySmall)
                                 }
+                                IconButton(onClick = { editingFolder = folder }) { Icon(Icons.Default.Edit, "Изменить значок папки", tint = Muted) }
                                 Icon(Icons.Default.ChevronRight, null, tint = Muted)
                             }
                         }
