@@ -202,3 +202,66 @@ if "private fun formatDuration(" not in source:
 
 p.write_text(source, encoding="utf-8")
 print("XPlayer-style library redesign applied:", p)
+
+
+# Full app chrome redesign: XPlayer-inspired header and five-section navigation.
+source = p.read_text(encoding="utf-8")
+def replace_composable(name, replacement):
+    global source
+    pos = source.find(f"private fun {name}(")
+    if pos < 0: raise SystemExit(f"Composable {name} not found")
+    start = source.rfind("@Composable", 0, pos)
+    brace = source.find("{", pos)
+    depth = 0
+    end = None
+    for i in range(brace, len(source)):
+        if source[i] == "{": depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i + 1
+                break
+    if start < 0 or end is None: raise SystemExit(f"Could not locate {name}")
+    source = source[:start] + replacement + source[end:]
+
+top_bar = r'''@Composable private fun TopBar() {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .20f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.PlayCircleFilled, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(29.dp))
+        }
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text("AnixPlayer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("ВИДЕО • МУЗЫКА • МЕДИА", style = MaterialTheme.typography.labelSmall, color = Muted)
+        }
+        Row(Modifier.clip(RoundedCornerShape(50)).background(SurfaceDark).padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.FolderOpen, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("Медиатека", color = Color.White, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}'''
+nav_bar = r'''@Composable private fun NavigationBar(page: Page, onSelect: (Page) -> Unit) {
+    NavigationBar(containerColor = Color(0xE6121B2B), tonalElevation = 0.dp) {
+        listOf(
+            Triple(Page.Library, "Видео", Icons.Default.VideoLibrary),
+            Triple(Page.Music, "Музыка", Icons.Default.MusicNote),
+            Triple(Page.Online, "Онлайн", Icons.Default.Language),
+            Triple(Page.Favorites, "Избранное", Icons.Default.Favorite),
+            Triple(Page.Settings, "Настройки", Icons.Default.Settings)
+        ).forEach { (p, label, icon) ->
+            NavigationBarItem(selected = page == p, onClick = { onSelect(p) },
+                icon = { Icon(icon, null) }, label = { Text(label, maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = .16f),
+                    unselectedIconColor = Muted, unselectedTextColor = Muted
+                ))
+        }
+    }
+}'''
+replace_composable("TopBar", top_bar)
+replace_composable("NavigationBar", nav_bar)
+p.write_text(source, encoding="utf-8")
+print("Redesigned app header and five-tab navigation:", p)
